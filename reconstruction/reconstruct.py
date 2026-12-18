@@ -147,6 +147,8 @@ def make_site(base,days,folders):
 }
 '''+app[app.index('function detail(r)'):]
     app=app.replace('readerID++;turn++;if(pdf){pdf.destroy();pdf=null}', '')
+    app=app[:app.index('<div class="readerbar"')]+app[app.index('<div id="paper">'):]
+    require('control(' not in app and 'readerbar' not in app,'Offline reader depends on online controls')
     # The offline page contains every resource except the local PDFs and optional plain index.
     script='const folders='+js(folders)+',rows='+js(days)+';window.ocr='+js(text)+';\n'+app
     require('</script' not in script.lower() and 'fetch(' not in script and 'import(' not in script,'Unexpected runtime dependency')
