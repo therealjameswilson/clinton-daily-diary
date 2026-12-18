@@ -43,20 +43,107 @@ async function copy(btn){
 }
 const copyBtn=(r,long=false)=>'<button class="copy" data-copy="'+r.j+'" aria-label="Copy provenance for '+r.title+'">'+icon('copy')+(long?'Copy provenance':'Copy')+'</button>'
 const saveBtn=(r,long=false)=>'<a class="'+(long?'btn':'square')+'" href="'+r.filename+'" download="'+r.filename.split('/').pop()+'" data-save="'+r.j+'" title="Download PDF with provenance" aria-label="Download '+r.title+' PDF">'+icon('download')+(long?'Download PDF':'')+'</a>'
+const html=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const scripts=new Map()
+function loadLocal(url){
+ if(!scripts.has(url))scripts.set(url,new Promise((resolve,reject)=>{
+  const tag=document.createElement('script')
+  tag.src=url
+  tag.onload=()=>{tag.remove();resolve()}
+  tag.onerror=()=>{tag.remove();scripts.delete(url);reject(Error('Could not load '+url))}
+  document.head.append(tag)
+ }))
+ return scripts.get(url)
+}
+const keyword=()=>explicitDate(normalize(query.value))?'':normalize(query.value)
+const entryURL=r=>'#'+r.date+(keyword()?'?q='+encodeURIComponent(query.value.trim()):'')
+function matches(s,q){
+ const found=[]
+ if(q&&s)for(let i=s.indexOf(q);i>=0;i=s.indexOf(q,i+q.length))found.push([i,i+q.length])
+ return found
+}
+// Map offsets in normalized search text back to the source spelling and punctuation.
+function rawRanges(s,q){
+ const normalized=normalize(s),ranges=matches(normalized,q)
+ if(!ranges.length)return []
+ const offsets=[]
+ let i=0
+ for(const token of s.matchAll(/[a-z0-9]+/gi)){
+  if(i)offsets.push(token.index-1)
+  for(let j=0;j<token[0].length;j++)offsets.push(token.index+j)
+  i++
+ }
+ return ranges.map(([a,b])=>[offsets[a],offsets[b-1]+1])
+}
+function highlighted(s,q,excerpt=false){
+ const hits=rawRanges(s,q)
+ if(!hits.length)return html(s)
+ let start=excerpt?Math.max(0,hits[0][0]-70):0
+ const end=excerpt?Math.min(s.length,hits[0][1]+88):s.length
+ let result=start?'…':''
+ for(const [a,b] of hits){
+  if(a>=end)break
+  result+=html(s.slice(start,a))+'<mark>'+html(s.slice(a,b))+'</mark>'
+  start=b
+ }
+ return result+html(s.slice(start,end))+(end<s.length?'…':'')
+}
+function excerpt(r,q){
+ const s=window.excerpts?.[r.j]
+ if(!s||!q||!window.ocr[r.j].includes(q))return ''
+ const count=matches(window.ocr[r.j],q).length
+ return '<a class="snippet" href="'+entryURL(r)+'"><strong>'+count+' '+(count===1?'match':'matches')+'</strong> '+highlighted(s,q,true)+'</a>'
+}
+window.diaryMap={}
+async function locate(r,q){
+ const text=window.ocr?.[r.j],hits=matches(text,q)
+ if(!hits.length)return []
+ const month=r.date.slice(0,7)
+ if(!window.diaryMap[month])await loadLocal('positions/'+month+'.js')
+ const tokens=text.split(' '),boxes=[]
+ let pos=0
+ for(const [page,packed] of window.diaryMap[month][r.date]){
+  const raw=atob(packed)
+  for(let i=0;i<raw.length;i+=6){
+   const pair=j=>((raw.charCodeAt(i+j)<<8)+raw.charCodeAt(i+j+1))
+   const l=(pair(0)>>4)/4095,t=(pair(1)&4095)/4095
+   const right=(pair(3)>>4)/4095,b=(pair(4)&4095)/4095
+   const end=pos+tokens[boxes.length].length
+   boxes.push({page,l,t,right,b,pos,end})
+   pos=end+1
+  }
+ }
+ if(boxes.length!==tokens.length)throw Error('Mismatched OCR index')
+ let i=0
+ return hits.map(([start,end])=>{
+  while(boxes[i]?.end<=start)i++
+  const rects=[]
+  for(let j=i;j<boxes.length&&boxes[j].pos<end;j++){
+   const w=boxes[j],unit=(w.right-w.l)/(w.end-w.pos)
+   const l=w.l+Math.max(0,start-w.pos)*unit,right=w.right-Math.max(0,w.end-end)*unit
+   const last=rects.at(-1)
+   if(last&&last.page===w.page&&Math.abs(last.t-w.t)<.006&&l>=last.l&&l-last.right<.026){
+    last.right=Math.max(last.right,right);last.t=Math.min(last.t,w.t);last.b=Math.max(last.b,w.b)
+   }else rects.push({page:w.page,l,t:w.t,right,b:w.b})
+  }
+  return rects
+ })
+}
 function item(r){
- const regular=r.kind==='Diary',link='#'+r.date
- return '<article class="row '+(regular?'':'gap')+'"><div><a class="date" href="'+link+'">'+r.title+'</a><div class="meta">'+r.weekday+(regular?' · '+r.pages.length+(r.pages.length===1?' page':' pages'):'')+'</div></div>'+
- '<div class="prov">'+(regular?'<p class="citation">'+r.source+'</p>'+copyBtn(r):'<div><strong>'+r.kind+'</strong> · '+r.note+(r.ref?' '+external(catalog(r.ref),'Related record'):'')+'</div>')+'</div>'+
+ const regular=r.kind==='Diary',q=keyword(),link=entryURL(r)
+ return '<article class="row '+(regular?'':'gap')+'"><div><a class="date" href="'+link+'">'+highlighted(r.title,q)+'</a><div class="meta">'+highlighted(r.weekday,q)+(regular?' · '+r.pages.length+(r.pages.length===1?' page':' pages'):'')+'</div></div>'+
+ '<div class="prov">'+(regular?'<div class="resultText"><p class="citation">'+highlighted(r.source,q)+'</p>'+excerpt(r,q)+'</div>'+copyBtn(r):'<div><strong>'+highlighted(r.kind,q)+'</strong> · '+highlighted(r.note,q)+(r.ref?' '+external(catalog(r.ref),'Related record'):'')+'</div>')+'</div>'+
  '<div class="doc">'+(r.filename?'<a class="view" href="'+link+'">'+icon('file')+'View PDF</a>'+saveBtn(r):'<a href="'+link+'">Folder details</a>')+'</div></article>'
 }
 let offset=0,found=[],timer,loading,searchBefore
+let failed=false
 function ensureText(){
- if(window.ocr||loading)return
- loading=true
- const script=document.createElement('script')
- script.src='text.js';script.onload=()=>{loading=false;render()}
- script.onerror=()=>{loading=false;notify('Text unavailable. Searching dates and source notes only.')}
- document.head.append(script)
+ if(window.ocr||failed)return
+ if(!loading)loading=loadLocal('excerpts.js').then(()=>{
+  window.ocr=window.excerpts.map(normalize)
+ }).catch(()=>{failed=true;notify('Text unavailable. Searching dates and source notes only.')})
+ .finally(()=>{loading=null;render()})
+ return loading
 }
 function explicitDate(q){
  const a=q.match(/^(\d{4}) (\d{1,2}) (\d{1,2})$/)
@@ -80,7 +167,7 @@ function render(){
  const label=(gaps.checked||exact)?(total===1?'date':'dates'):(total===1?'entry':'entries')
  const period=[m?months[+m-1]:'',y].filter(Boolean).join(' ')
  $('status').textContent=loading&&q?'Searching diary text…':range+total.toLocaleString('en-US')+' '+label+(period?' in '+period:' across all years')
- $('list').innerHTML=found.slice(offset,offset+limit).map(item).join('')||'<div class="empty">No matching entries. Try another date or enable gaps and markers.<br><button id="reset">Clear filters</button></div>'
+ $('list').innerHTML=loading&&q&&!exact?'<div class="empty">Searching diary text…</div>':found.slice(offset,offset+limit).map(item).join('')||'<div class="empty">No matching entries. Try another date or enable gaps and markers.<br><button id="reset">Clear filters</button></div>'
  let step=y&&m&&!q
  const index=(+y-1993)*12+(+m-1)
  const move=(n)=>{if(step){const k=index+n;year.value=''+(1993+Math.floor(k/12));month.value=String(1+k%12).padStart(2,'0');offset=0}else offset+=n*limit
@@ -107,56 +194,137 @@ async function bytesFor(r){
  if(bytes.byteLength!==r.size)throw Error('Incomplete file')
  return bytes
 }
-let pdf,lib,readerID=0,pageNo,zoom,turn=0
+let pdf,lib,readerID=0,pageNo,zoom,turn=0,hits=[],activeHit=-1
+window.localPDFs={}
 function control(id,k,label){return '<button class="square" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+icon(k)+'</button>'}
-async function reader(r){
- const token=readerID;pageNo=1;zoom=1
- if(offline){$('paper').innerHTML='<iframe title="Daily PDF" src="'+r.filename+'"></iframe>';$('readerbar').hidden=true;return}
- try{
- const [m,bytes]=await Promise.all([lib??=import('./pdf.min.mjs'),bytesFor(r)])
- if(token!==readerID)return
- m.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href
- const loaded=await m.getDocument({data:new Uint8Array(bytes),isEvalSupported:false}).promise
- if(token!==readerID){loaded.destroy();return}
- pdf=loaded
- $('prev').onclick=()=>{pageNo--;paint()};$('next').onclick=()=>{pageNo++;paint()}
- $('larger').onclick=()=>{zoom+=.25;paint()};$('smaller').onclick=()=>{zoom-=.25;paint()}
- $('last').onclick=()=>{pageNo=pageNo===pdf.numPages?1:pdf.numPages;paint()}
- $('readerbar').hidden=false;await paint()
- }catch{if(token!==readerID)return
- $('paper').innerHTML='<iframe title="Daily PDF" src="'+r.filename+'"></iframe>';$('readerbar').hidden=true}
+async function openDocument(r){
+ let m,data
+ if(offline){
+  await Promise.all([loadLocal('viewer/pdf.js'),loadLocal('viewer/worker.js'),loadLocal('viewer/'+r.date+'.js')])
+  m=window.pdfjsLib
+  const b64=window.localPDFs[r.date]
+  const dates=Object.keys(window.localPDFs)
+  for(const d of dates.slice(0,-8)){
+   delete window.localPDFs[d]
+   scripts.delete('viewer/'+d+'.js')
+  }
+  if(!b64)throw Error('Missing local PDF')
+  data=Uint8Array.from(atob(b64),c=>c.charCodeAt(0))
+ }else{
+  const [module,bytes]=await Promise.all([lib??=import('./pdf.min.mjs'),bytesFor(r)])
+  m=module
+  m.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href
+  data=new Uint8Array(bytes)
+ }
+ return m.getDocument({data,isEvalSupported:false}).promise
 }
-async function paint(){
+async function reader(r){
+ const token=readerID,q=keyword()
+ pageNo=1;zoom=1;hits=[];activeHit=-1
+ try{
+  const [loaded,positions]=await Promise.all([openDocument(r),locate(r,q).catch(()=>null)])
+  if(token!==readerID){loaded.destroy();return}
+  pdf=loaded;hits=positions||[]
+  if(q){
+   $('findbar').hidden=false
+   $('term').textContent=query.value.trim()
+   $('matchcontrols').hidden=!hits.length
+   if(hits.length){
+    activeHit=0;pageNo=hits[0][0].page
+    $('priorhit').onclick=()=>moveHit(-1)
+    $('nexthit').onclick=()=>moveHit(1)
+    $('priorhit').disabled=$('nexthit').disabled=hits.length<2
+   }else{
+    $('hitcount').textContent=positions?'Matched in the entry details':'Scan highlights unavailable'
+   }
+  }
+  $('prev').onclick=()=>goPage(pageNo-1);$('next').onclick=()=>goPage(pageNo+1)
+  $('larger').onclick=()=>{zoom+=.25;paint(activeHit>=0)}
+  $('smaller').onclick=()=>{zoom-=.25;paint(activeHit>=0)}
+  $('last').onclick=()=>goPage(pageNo===pdf.numPages?1:pdf.numPages)
+  $('readerbar').hidden=false;await paint(hits.length>0)
+ }catch(e){
+  if(token!==readerID)return
+  $('paper').innerHTML='<p>Interactive preview unavailable. <a href="'+r.filename+'" target="_blank" rel="noopener">Open PDF separately</a></p><iframe title="Daily PDF" src="'+r.filename+'"></iframe>'
+  $('readerbar').hidden=true;$('findbar').hidden=true
+ }
+}
+function goPage(n){
+ pageNo=n;activeHit=hits.findIndex(h=>h.some(b=>b.page===pageNo));paint(activeHit>=0)
+}
+function moveHit(dir){
+ if(activeHit<0){
+  let next=hits.findIndex(h=>h[0].page>pageNo)
+  if(next<0)next=0
+  activeHit=dir>0?next:(next+hits.length-1)%hits.length
+ }else activeHit=(activeHit+dir+hits.length)%hits.length
+ pageNo=hits[activeHit][0].page
+ paint(true)
+}
+function drawHits(sheet){
+ let selected
+ hits.forEach((rects,n)=>{
+  for(const {page,l,t,right,b} of rects){
+   if(page!==pageNo)continue
+   const el=document.createElement('mark')
+   el.className='scanHit'+(activeHit===n?' currentHit':'')
+   el.setAttribute('aria-hidden','true')
+   // Trim the OCR line box to the typewritten characters so adjacent lines stay legible.
+   Object.assign(el.style,{left:l*100+'%',top:(t-.12*(b-t))*100+'%',width:(right-l)*100+'%',height:(b-t)*74+'%'})
+   sheet.append(el)
+   if(activeHit===n&&!selected)selected=el
+  }
+ })
+ return selected
+}
+async function paint(focus=false){
  const token=++turn
  $('prev').disabled=pageNo===1;$('next').disabled=pageNo===pdf.numPages
  $('larger').disabled=zoom>=3;$('smaller').disabled=zoom<=1
  $('pageNo').textContent=pageNo+' / '+pdf.numPages
  $('last').textContent=pageNo===pdf.numPages?'First page':'Provenance'
+ if(hits.length)$('hitcount').textContent=activeHit<0?hits.length+(hits.length===1?' match':' matches'):(activeHit+1)+' of '+hits.length
  const page=await pdf.getPage(pageNo)
+ if(turn!==token)return
  const canvas=document.createElement('canvas'),paper=$('paper')
- if(turn!==token||!paper)return
  const vp=page.getViewport({scale:Math.min(2900,Math.max(1350,paper.clientWidth*1.8*zoom))/page.getViewport({scale:1}).width})
- canvas.width=vp.width;canvas.height=vp.height;canvas.style.width=(zoom*100)+'%'
+ canvas.width=vp.width;canvas.height=vp.height;canvas.style.width='100%'
  canvas.setAttribute('aria-label','Scan page '+pageNo)
  await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise
- if(turn===token){paper.replaceChildren(canvas);paper.scrollTo(0,0)}
+ if(turn!==token)return
+ const sheet=document.createElement('div');sheet.className='sheet';sheet.style.width=zoom*100+'%';sheet.append(canvas)
+ const selected=drawHits(sheet)
+ paper.replaceChildren(sheet)
+ if(focus&&selected){
+  paper.scrollTop=selected.offsetTop-paper.clientHeight*.42
+  paper.scrollLeft=selected.offsetLeft+selected.offsetWidth/2-paper.clientWidth/2
+  const box=selected.getBoundingClientRect()
+  if(box.bottom>innerHeight-35||box.top<25)selected.scrollIntoView({block:'center',inline:'nearest'})
+ }else paper.scrollTo(0,0)
 }
 function detail(r){
- const fr=r.fr,has=!!r.filename
+ const q=keyword(),fr=r.fr,has=!!r.filename
  const set=found.includes(r)?found:rows.filter(x=>x.kind==='Diary'||x===r)
  const i=set.indexOf(r),prev=set[i-1],next=set[i+1]
- const nav=(x,left)=>x?'<a class="link" href="#'+x.date+'" aria-label="'+x.title+'">'+(left?icon('left')+'<span>Previous entry</span>':'<span>Next entry</span>'+icon('right'))+'</a>':''
- $('detail').innerHTML='<div class="detailnav"><a class="back" href="#entries">'+icon('left')+'Diary entries</a><div class="group">'+nav(prev,true)+nav(next,false)+'</div></div><div class="detailgrid"><div class="side"><div class="eyebrow">'+r.weekday+' · '+r.kind+'</div><h2>'+r.title+'</h2>'+
- (r.note?'<p class="note">'+r.note+'</p>':'')+(has?saveBtn(r,true):'')+
- '<div class="box"><div class="eyebrow">'+(r.kind==='Diary'?'FRUS provenance':has?'Archival reference':'Folder reference only')+'</div><p class="citation">'+r.source+'</p>'+copyBtn(r,true)+'</div>'+
- '<dl><dt>National Archives Catalog</dt><dd>'+external(catalog(fr.naid),'NAID '+fr.naid)+'</dd><dt>Folder · OA/ID '+fr.cf+'</dt><dd>'+fr.title+'</dd><dt>FOIA 2013-0549-F</dt><dd>'+external(fr.url+(has?'#page='+r.pages[0]:''),has?'Original PDF · pp. '+r.range:'Original folder PDF')+'</dd>'+
+ const nav=(x,left)=>x?'<a class="link" href="'+entryURL(x)+'" aria-label="'+x.title+'">'+(left?icon('left')+'<span>Previous entry</span>':'<span>Next entry</span>'+icon('right'))+'</a>':''
+ $('detail').innerHTML='<div class="detailnav"><a class="back" href="#entries">'+icon('left')+'Diary entries</a><div class="group">'+nav(prev,true)+nav(next,false)+'</div></div><div class="detailgrid"><div class="side"><div class="eyebrow">'+highlighted(r.weekday,q)+' · '+highlighted(r.kind,q)+'</div><h2>'+highlighted(r.title,q)+'</h2>'+
+ (r.note?'<p class="note">'+highlighted(r.note,q)+'</p>':'')+(has?saveBtn(r,true):'')+
+ '<div class="box"><div class="eyebrow">'+(r.kind==='Diary'?'FRUS provenance':has?'Archival reference':'Folder reference only')+'</div><p class="citation">'+highlighted(r.source,q)+'</p>'+copyBtn(r,true)+'</div>'+
+ '<dl><dt>National Archives Catalog</dt><dd>'+external(catalog(fr.naid),highlighted('NAID '+fr.naid,q))+'</dd><dt>Folder · OA/ID '+fr.cf+'</dt><dd>'+fr.title+'</dd><dt>FOIA 2013-0549-F</dt><dd>'+external(fr.url+(has?'#page='+r.pages[0]:''),has?'Original PDF · pp. '+r.range:'Original folder PDF')+'</dd>'+
  (r.ref?'<dt>Related release · 2010-0083-F</dt><dd>'+external(catalog(r.ref),'NAID '+r.ref)+'</dd>':'')+'</dl></div>'+
- (has?'<section class="reader"><div class="readerbar" id="readerbar" hidden><div class="group">'+control('prev','left','Previous page')+'<span id="pageNo"></span>'+control('next','right','Next page')+'</div><button class="link" id="last">Provenance</button><div class="group">'+control('smaller','minus','Zoom out')+control('larger','plus','Zoom in')+'</div></div><div id="paper">Opening scan…</div></section>':'')+'</div>'
+ (has?'<section class="reader"><div class="findbar" id="findbar" hidden><mark id="term"></mark><span role="status" id="hitcount"></span><div class="group" id="matchcontrols">'+control('priorhit','left','Previous match')+control('nexthit','right','Next match')+'</div></div><div class="readerbar" id="readerbar" hidden><div class="group">'+control('prev','left','Previous page')+'<span id="pageNo"></span>'+control('next','right','Next page')+'</div><button class="link" id="last">Provenance</button><div class="group">'+control('smaller','minus','Zoom out')+control('larger','plus','Zoom in')+'</div></div><div id="paper">Opening scan…</div></section>':'')+'</div>'
  if(has)reader(r)
 }
 let previousY=0,returnHash='',inDetail=false
 function route(){
- const hash=location.hash.slice(1),r=byDate.get(hash)
+ const [hash,params]=location.hash.slice(1).split('?'),r=byDate.get(hash)
+ const term=new URLSearchParams(params).get('q')||''
+ if(r&&term&&(query.value.trim()!==term||!found.includes(r)&&window.ocr)){
+  searchBefore??=[year.value,month.value]
+  query.value=term;year.value='';month.value='';gaps.checked=r.kind!=='Diary';offset=0;render()
+ }
+ if(r&&term&&!window.ocr&&!failed){ensureText().then(route);return}
+ if(r&&!term&&keyword()){query.value='';searchBefore=null;offset=0;render()}
  if(hash==='about'||hash==='download'){
  const dlg=$(hash+'Dialog');if(!dlg.open)dlg.showModal();return
  }
@@ -185,7 +353,7 @@ if(offline){
  $('download').setAttribute('aria-label','Download source notes CSV');$('download').href='provenance.csv';$('download').download='provenance.csv';$('download').lastElementChild.textContent='CSV'
  $('start').hidden=true;$('fileInfo').textContent='You are using the offline edition. Copy the entire folder to transfer it.'
 }else{
- $('fileInfo').textContent='ZIP · 440 MB'
+ $('fileInfo').textContent='Offline ZIP'
 }
 window.addEventListener('hashchange',route)
 history.scrollRestoration='manual'
