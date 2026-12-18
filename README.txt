@@ -1,8 +1,10 @@
 CLINTON DAILY DIARY  |  1993–2000
-Extract the entire ZIP before opening index.html. Keep the files and the pdf folder together.
+Extract the entire ZIP before opening index.html. Keep pdf/, viewer/ and positions/ together with the site.
 No installation, network connection or local server is required. Use a browser with JavaScript enabled.
 If your browser blocks local previews, use Download PDF or open the dated file under pdf/YYYY.
 To move the project, copy the entire extracted directory. The browser search uses the supplied OCR.
+Open a keyword result to see the matches highlighted in yellow on the scan. Use the arrows beside
+the match count to move between occurrences. Downloaded PDFs and copied notes stay unmarked.
 External catalog and finding aid links require a connection.
 
 The 153 PDFs in NARA release 2013-0549-F cover January 20, 1993 to December 26, 2000.

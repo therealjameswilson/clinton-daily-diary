@@ -1,4 +1,4 @@
-CLINTON DAILY DIARY   |   CLOSED-SYSTEM EDITION   |   v1.1
+CLINTON DAILY DIARY   |   CLOSED-SYSTEM EDITION   |   v1.2
 
 Open index.html in a browser after extracting the entire ZIP into one folder.
 Keep the original ZIP unchanged so you can restore the collection by extracting it again.
@@ -11,6 +11,9 @@ QUICK CHECK
 2. Copy the FRUS source note into a local blank document. If clipboard access is blocked,
    select the text beginning with “Source” and use the keyboard copy command.
 3. Search for Yeltsin. Expect 42 diary entries across all years with gaps hidden.
+   Open January 23, 1993. The reader should jump to page 2 and highlight both mentions
+   in yellow. Use the arrows beside the match count to move between them. The yellow
+   marks appear in the interactive reader only. Keep viewer/ and positions/ in place.
 4. Check 1993-01-24. It is a gap, with a reference to a different release.
    Check 2000-01-22. The marker and diary dates conflict. Read the editorial note.
 5. Open 2000-12-26, the last date. The original pages are 56–59, followed in the daily
@@ -46,7 +49,7 @@ RESTORE
 The easiest repair is to extract the preserved ZIP into a new folder. Avoid merging
 with a damaged copy. To restore without the ZIP, keep originals/, recovery/ and
 SHA256SUMS.txt together in their original positions. From the directory containing
-SHA256SUMS.txt, choose an unused sibling directory with at least 1 GB of free space.
+SHA256SUMS.txt, choose an unused sibling directory with at least 2 GB of free space.
 
 Windows      py -3 recovery/reconstruct.py rebuild ../Diary-Restored
 macOS/Linux  python3 recovery/reconstruct.py rebuild ../Diary-Restored

@@ -61,7 +61,8 @@ with (rec/'pdf-parts.jsonl').open('w',encoding='ascii',newline='\n') as out:
         parts=recipe(source,pdf)
         assert any(isinstance(x,list) for x in parts)
         out.write(compact([r['date'],parts])+'\n')
-for name in ['hero.jpg','style.css','mark.svg','app.js','index.html']:
+shutil.copytree(web/'positions',rec/'positions')
+for name in ['hero.jpg', 'style.css', 'mark.svg', 'app.js', 'index.html', 'pdf.min.mjs', 'pdf.worker.min.mjs', 'pdfjs-license.txt', 'excerpts.js']:
     shutil.copyfile(web/name,rec/name)
 for name in ['reconstruct.py','START-HERE.txt','CHATGPT-5.4.txt','FORMAT.txt','check.template']:
     shutil.copyfile(here/name,rec/name)

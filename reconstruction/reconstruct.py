@@ -1,4 +1,4 @@
-"""Clinton Daily Diary v1.1, offline recovery. Python 3.8+ standard library only.
+"""Clinton Daily Diary v1.2, offline recovery. Python 3.8+ standard library only.
 Read START-HERE.txt before use. Rebuilds go into a NEW directory, never over an existing copy.
 """
 from pathlib import Path
@@ -126,7 +126,7 @@ def make_site(base,days,folders):
     page=page.replace('src="mark.svg"','src="data:image/svg+xml;base64,'+base64.b64encode((rec/'mark.svg').read_bytes()).decode('ascii')+'"')
     page=page.replace('<script defer src="records.js"></script><script defer src="app.js"></script>','')
     page=page.replace('<head>','''<head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">''')
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'self' file:; img-src data: blob:; font-src data: blob:; frame-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">''')
     page=page.replace('<body>','<body><noscript><p class="wrap"><a href="BROWSE.html">Open the plain index. No JavaScript required.</a></p></noscript>')
     page=page.replace('<div id="list"></div>','<div id="list"><p><a href="BROWSE.html">Open the plain index</a></p></div>')
     page=page.replace('href="#download"','href="BROWSE.html"').replace('aria-label="Download project"','aria-label="Plain index"').replace('<span data-icon="download"></span><span>Download<span class="wide"> project</span></span>','<span data-icon="book"></span>Plain index')
@@ -140,21 +140,31 @@ def make_site(base,days,folders):
     app=app.replace('external(fr.url+', 'external("originals/"+fr.file+')
     app=app.replace("if(hash==='about'||hash==='download')","if(hash==='about')")
     app=app[:app.index('if(offline){\n $(\'download\')')]+app[app.index("window.addEventListener('hashchange'"):]
-    app=app[:app.index('function ensureText()')]+app[app.index('function explicitDate('):]
-    app=app.replace('if(q&&!exact&&!window.ocr&&!loading)ensureText()','')
-    app=app[:app.index('async function bytesFor')]+'''function reader(r){
- $('paper').innerHTML='<p><a href="'+r.filename+'" target="_blank" rel="noopener">Open PDF separately</a></p><iframe title="Daily PDF" src="'+r.filename+'"></iframe>'
-}
-'''+app[app.index('function detail(r)'):]
-    app=app.replace('readerID++;turn++;if(pdf){pdf.destroy();pdf=null}', '')
-    app=app[:app.index('<div class="readerbar"')]+app[app.index('<div id="paper">'):]
-    require('control(' not in app and 'readerbar' not in app,'Offline reader depends on online controls')
-    # The offline page contains every resource except the local PDFs and optional plain index.
-    script='const folders='+js(folders)+',rows='+js(days)+';window.ocr='+js(text)+';\n'+app
+    app=app[:app.index('async function bytesFor')]+app[app.index('let pdf,lib'):]
+    app=app[:app.index(' }else{\n  const [module,bytes]')]+app[app.index(' }\n return m.getDocument'):]
+    excerpts=get(rec/'excerpts.js')
+    require(len(json.loads(excerpts.split('=',1)[1][:-1]))==len(text),'Missing excerpts')
+    script='const folders='+js(folders)+',rows='+js(days)+';window.ocr='+js(text)+';\n'+excerpts+'\n'+app
     require('</script' not in script.lower() and 'fetch(' not in script and 'import(' not in script,'Unexpected runtime dependency')
     page=page.replace('</body>','<script>\n'+script+'\n</script></body>')
     require('href="http' not in page and 'src="http' not in page,'External link remains')
     put(base/'index.html',page)
+def viewer_files(base):
+    # A browser opened on file:// can load local classic scripts without fetch or module imports.
+    viewer=base/'viewer'
+    viewer.mkdir(exist_ok=True)
+    for name,local in [('pdf.min.mjs','pdf.js'),('pdf.worker.min.mjs','worker.js')]:
+        src=get(rec/name)
+        require('export{' in src,'Unexpected PDF.js build')
+        code=src.rsplit('export{',1)[0].replace('import.meta.url','document.baseURI')
+        put(viewer/local,"// Modified for local use in Clinton Daily Diary. Classic script with module exports removed and local base URI.\n;(function(){'use strict';\n"+code+"\n})();\n")
+    shutil.copyfile(rec/'pdfjs-license.txt',viewer/'pdfjs-license.txt')
+    shutil.copytree(rec/'positions',base/'positions',dirs_exist_ok=True)
+    require(len(list((base/'positions').glob('*.js')))==96,'Missing word positions')
+    for path in (base/'pdf').glob('*/*.pdf'):
+        key=path.stem[-10:]
+        data=base64.b64encode(path.read_bytes()).decode('ascii')
+        put(viewer/(key+'.js'),'window.localPDFs["'+key+'"]="'+data+'";')
 def assemble(base):
     folders=json.loads(get(rec/'folders.json'))
     days=[json.loads(line) for line in get(rec/'days.jsonl').splitlines()]
@@ -166,6 +176,7 @@ def assemble(base):
     csv_index(base,days,folders)
     make_plain(base,days,folders)
     make_site(base,days,folders)
+    viewer_files(base)
     for name in ['START-HERE.txt','CHATGPT-5.4.txt']:
         shutil.copyfile(rec/name,base/name)
     hashes={p.relative_to(base).as_posix():sha_file(p) for p in files(base) if p!=base/'CHECK.html'}

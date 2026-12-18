@@ -1,4 +1,4 @@
-Clinton Daily Diary v1.1   |   Recovery inputs and file formats
+Clinton Daily Diary v1.2   |   Recovery inputs and file formats
 
 The ZIP is a complete working site. All paths are relative to its extracted root.
 Keep originals/, recovery/ and SHA256SUMS.txt for exact restoration. Make edits to
@@ -19,6 +19,15 @@ Primary data
     sha describe the finished daily PDF including its added provenance sheet.
   recovery/search.txt   One UTF-8 line per date, ISO date then TAB then normalized
     OCR of diary and appendix text. Text can be empty. Do not use OCR as a transcript.
+  recovery/excerpts.js   OCR with spelling and punctuation for the results list.
+  recovery/positions/YYYY-MM.js   For each date, pairs of one-based daily PDF page
+    numbers and base64 data. Each six-byte sequence contains four unsigned 12-bit
+    big-endian fractions (left, top, right, bottom divided by 4095). One box per
+    normalized word in search.txt, in reading order. The viewer trims vertical
+    spacing to align highlights to the type. These positions are estimates.
+  viewer/   Local PDF.js scripts, license and one base64 script per dated PDF for
+    local browser access. The recovery utility builds these from the PDF.js modules
+    in recovery/ and the restored PDFs. It copies the month files to positions/.
   provenance.csv   Excel-compatible UTF-8 with a byte order mark. Each row gives a
     date, record type, reference, identifiers, URLs, source pages, relative path,
     editorial cautions and SHA-256 digests. Use a CSV reader that respects quoting.
@@ -34,7 +43,7 @@ Restoration
     the source pages. A re-saved original may look identical but will fail validation.
   recovery/index.html, style.css, app.js, mark.svg and hero.jpg are build inputs.
     Open index.html at the root of the extracted folder, not the template.
-  recovery/reconstruct.py creates one self-contained search page, a plain HTML
+  recovery/reconstruct.py creates the local search page and viewer, a plain HTML
     fallback, the CSV, file checker and all dated PDFs. No remote resources load.
     CHECK.html checks expected data, site and recovery files. SHA256SUMS.txt covers
     each distributed file except itself. Verify the outer ZIP using the independent

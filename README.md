@@ -1,8 +1,12 @@
 # Clinton Daily Diary
 
-[Browse the archive](https://therealjameswilson.github.io/clinton-daily-diary/) · [Download the smaller ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.0/Clinton-Daily-Diary.zip) · [Source notes CSV](provenance.csv)
+[Browse the archive](https://therealjameswilson.github.io/clinton-daily-diary/) · [Download the smaller ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.2/Clinton-Daily-Diary.zip) · [Source notes CSV](provenance.csv)
 
 A research aid for compilers of *Foreign Relations of the United States*. Browse by month or search names, phrases, catalog identifiers and dates. Every diary entry has a permanent link, a copyable source note and a PDF with a final provenance sheet. For example, [January 20, 1993](https://therealjameswilson.github.io/clinton-daily-diary/#1993-01-20) has four scan pages followed by the source note.
+
+## Find a passage
+
+Open a keyword result to jump to the first match. The yellow marks follow the text as you zoom. Use the arrows beside the match count to visit each occurrence across pages. [Try “Yeltsin” on January 23, 1993](https://therealjameswilson.github.io/clinton-daily-diary/#1993-01-23?q=Yeltsin). The reader uses OCR from the diary and appendix pages. Matches in the entry details are labeled separately. Downloaded PDFs and copied source notes remain unmarked.
 
 ## Coverage
 
@@ -26,7 +30,7 @@ The CSV includes SHA-256 checksums for source folders and daily PDFs. The note f
 
 ## Closed-system edition
 
-[Download the complete transfer ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.1/Clinton-Daily-Diary-Closed-System.zip) · [SHA-256](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.1/Clinton-Daily-Diary-Closed-System.zip.sha256) · [Start here](reconstruction/START-HERE.txt) · [Optional ChatGPT 5.4 prompt](reconstruction/CHATGPT-5.4.txt)
+[Download the complete transfer ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.2/Clinton-Daily-Diary-Closed-System.zip) · [SHA-256](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.2/Clinton-Daily-Diary-Closed-System.zip.sha256) · [Start here](reconstruction/START-HERE.txt) · [Optional ChatGPT 5.4 prompt](reconstruction/CHATGPT-5.4.txt)
 
 Transfer this single ZIP and extract it into a fresh folder. **index.html** includes its searchable data, code and artwork. **BROWSE.html** lists all dates and copyable notes with ordinary local PDF links and no JavaScript. The kit includes the 153 original folder scans in addition to all dated PDFs. **CHECK.html** can check the extracted files locally in supported browsers. Neither Python nor AI is needed to use the archive.
 
@@ -47,4 +51,4 @@ python3 reconstruction/prepare.py ../originals ../Clinton-Daily-Diary-Closed-Sys
 
 Extract the ZIP and open **index.html** in a browser with JavaScript enabled. Copy the entire directory to transfer it. The site, search, CSV and dated PDFs work locally. External source links require a connection. If local PDF previews are disabled, open the corresponding file in the year directory under **pdf**.
 
-The project is static HTML, CSS and JavaScript. The online viewer uses [PDF.js](https://mozilla.github.io/pdf.js/) under its [Apache 2.0 license](pdfjs-license.txt). The header is an AI illustration created for this project. This independent guide is unaffiliated with the Department of State and NARA.
+The project is static HTML, CSS and JavaScript. Both viewers use [PDF.js](https://mozilla.github.io/pdf.js/) under its [Apache 2.0 license](pdfjs-license.txt). The header is an AI illustration created for this project. This independent guide is unaffiliated with the Department of State and NARA.
