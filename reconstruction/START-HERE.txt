@@ -1,0 +1,72 @@
+CLINTON DAILY DIARY   |   CLOSED-SYSTEM EDITION   |   v1.1
+
+Open index.html in a browser after extracting the entire ZIP into one folder.
+Keep the original ZIP unchanged so you can restore the collection by extracting it again.
+No login, network, installation, web server, Python or ChatGPT is needed to read the archive.
+
+QUICK CHECK
+
+1. Search for 1993-01-20. Open January 20, 1993. The original folder is NAID 147870741,
+   pages 7–10. The daily PDF has four original pages and a fifth page with provenance.
+2. Copy the FRUS source note into a local blank document. If clipboard access is blocked,
+   select the text beginning with “Source” and use the keyboard copy command.
+3. Search for Yeltsin. Expect 42 diary entries across all years with gaps hidden.
+4. Check 1993-01-24. It is a gap, with a reference to a different release.
+   Check 2000-01-22. The marker and diary dates conflict. Read the editorial note.
+5. Open 2000-12-26, the last date. The original pages are 56–59, followed in the daily
+   extract by a provenance page. Check a sample before citing.
+
+IF THE BROWSER IS RESTRICTED
+
+Open BROWSE.html for a plain calendar without JavaScript. Choose a month or use Find
+(Ctrl+F or Command+F). Select a citation to copy it. The original folder and daily PDFs
+are ordinary local links. If preview is blocked, open a PDF in your approved viewer.
+Files use pdf/YYYY/Clinton-YYYY-MM-DD.pdf. The 153 folder scans are in originals/.
+If HTML is disabled, use provenance.csv for exact notes and paths. Import columns as
+text to preserve dates. For full-text Find, open recovery/search.txt in a text editor.
+Use CHATGPT-5.4.txt only if you want local assistance. No model access is required.
+
+CHECK THE TRANSFER
+
+Open CHECK.html and select the extracted diary folder. All checks run locally. If
+folder selection is unavailable, the tests above work manually. If approved Python 3.8+
+is available, open a terminal in the folder containing this file and run one command.
+
+Windows      py -3 recovery/reconstruct.py verify
+macOS/Linux  python3 recovery/reconstruct.py verify
+
+To verify the original ZIP against the separately supplied .sha256 file, compare
+the full hash before extraction. In the directory containing the ZIP, use
+Get-FileHash -Algorithm SHA256 .\Clinton-Daily-Diary-Closed-System.zip
+in Windows PowerShell, shasum -a 256 Clinton-Daily-Diary-Closed-System.zip on macOS,
+or sha256sum Clinton-Daily-Diary-Closed-System.zip on Linux.
+
+RESTORE
+
+The easiest repair is to extract the preserved ZIP into a new folder. Avoid merging
+with a damaged copy. To restore without the ZIP, keep originals/, recovery/ and
+SHA256SUMS.txt together in their original positions. From the directory containing
+SHA256SUMS.txt, choose an unused sibling directory with at least 1 GB of free space.
+
+Windows      py -3 recovery/reconstruct.py rebuild ../Diary-Restored
+macOS/Linux  python3 recovery/reconstruct.py rebuild ../Diary-Restored
+
+Use python instead if that is the local Python 3 command. The optional utility uses
+only the standard library. It checks the inputs, creates a new directory, regenerates
+the PDFs, index and CSV, and compares the complete file manifest. It will not replace an
+existing destination. Open Diary-Restored/index.html only after the manifests match.
+If a required input is missing or changed, recover it from the original transfer.
+Do not infer missing pages or fill gaps with material from a different release.
+
+SCOPE AND SOURCES
+
+FOIA 2013-0549-F, William J. Clinton Presidential Library, Ellen McCathran’s Files.
+The collection spans January 20, 1993 through December 26, 2000. The 2,898 dates include
+2,506 diary entries, 34 handwritten slips, 4 individual FOIA markers, 2 date conflicts
+and 352 gaps. A folder-only reference is not evidence of a diary entry. Other releases
+are identified by catalog number only. Search uses imperfect OCR. Check the scans.
+Archival URLs in metadata and PDFs are references for connected systems. All originals
+for this release are local. See recovery/FORMAT.txt for the data and editorial method.
+
+This independent guide has no government affiliation. The cover is an AI illustration.
+NARA flags possible copyright restrictions. Check the relevant record before reuse.

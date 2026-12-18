@@ -1,0 +1,49 @@
+Clinton Daily Diary v1.1   |   Recovery inputs and file formats
+
+The ZIP is a complete working site. All paths are relative to its extracted root.
+Keep originals/, recovery/ and SHA256SUMS.txt for exact restoration. Make edits to
+a working copy only. The recovery program uses Python 3.8+ and no external libraries.
+
+Primary data
+  originals/*.pdf     153 unmodified folder PDFs as retrieved from NARA.
+  recovery/folders.json   Ordered array with file, title, original OA/ID (cf), numeric
+    NAID, count of scanned pages, catalog object URL and SHA-256 digest (hash).
+  recovery/days.jsonl   UTF-8, one JSON object per calendar date in order. The field
+    i refers to folders.json by one-based position. date is YYYY-MM-DD. filename is
+    the relative PDF path or empty for a gap. pages is the ordered one-based list
+    of original PDF pages. Honor this sequence, which may be noncontiguous. range
+    is its display form. types corresponds to each page in order. D marks a diary
+    page, A appendix material, M a withdrawal marker, N a handwritten slip and X
+    an individual FOIA marker. Use kind and note for the final editorial decision.
+    source is the exact reference. ref is a related NAID where available. size and
+    sha describe the finished daily PDF including its added provenance sheet.
+  recovery/search.txt   One UTF-8 line per date, ISO date then TAB then normalized
+    OCR of diary and appendix text. Text can be empty. Do not use OCR as a transcript.
+  provenance.csv   Excel-compatible UTF-8 with a byte order mark. Each row gives a
+    date, record type, reference, identifiers, URLs, source pages, relative path,
+    editorial cautions and SHA-256 digests. Use a CSV reader that respects quoting.
+
+Restoration
+  recovery/pdf-parts.jsonl has one line for each dated PDF. Each line is an array
+    [ISO date, parts]. Concatenate the parts in order. Strings are base64-encoded
+    literal data (including the previously typeset source sheet and PDF structure).
+    Two-integer arrays [offset, length] refer to an exact byte range in that day's
+    original folder PDF starting at zero-based byte offset. The preserved scan and
+    OCR streams are reused. Verify the resulting SHA-256 against days.jsonl. This
+    recipe reconstructs this edition exactly. It does not reclassify or reinterpret
+    the source pages. A re-saved original may look identical but will fail validation.
+  recovery/index.html, style.css, app.js, mark.svg and hero.jpg are build inputs.
+    Open index.html at the root of the extracted folder, not the template.
+  recovery/reconstruct.py creates one self-contained search page, a plain HTML
+    fallback, the CSV, file checker and all dated PDFs. No remote resources load.
+    CHECK.html checks expected data, site and recovery files. SHA256SUMS.txt covers
+    each distributed file except itself. Verify the outer ZIP using the independent
+    checksum before transfer if desired. Unrelated local files are ignored by verify.
+
+Editorial scope
+  Source notes separate the archival citation from online identifiers and locators.
+  Individual withdrawal markers and appendices stay with the dated entry. Folder
+  covers, inventories and summary sheets remain accessible in the full originals.
+  The 1997-12-23 slip appears to say November 23. The 2000-01-22 material includes a
+  repeat of the diary for January 22, 1999. Both cases remain flagged. Always preserve
+  these distinctions and confirm handling information from the original scans.

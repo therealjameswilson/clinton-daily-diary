@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>Check the offline collection</title>
+<style>body{max-width:720px;margin:5vh auto;padding:24px;font:17px/1.6 system-ui,sans-serif;color:#122d4b}a{color:#155486}h1{font:2.4em Georgia,serif;letter-spacing:-.03em}main{border-top:4px solid #0b2949;margin-top:2em}label{background:#102c4d;color:white;border-radius:6px;padding:12px 18px;cursor:pointer;display:inline-block}input{position:absolute;opacity:0;width:1px;height:1px}input:focus+label{outline:3px solid #bc944e}progress{width:100%;accent-color:#102c4d}pre{font:15px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere}</style></head>
+<body><a href="index.html">Clinton Daily Diary</a> &nbsp; / &nbsp; <a href="BROWSE.html">Plain index</a>
+<main><h1>Check the offline collection</h1>
+<p>Choose the extracted folder containing this page. The browser reads the selected files locally to check their SHA-256 hashes. Nothing is sent over the network. Some browsers call this step “Upload”. Only select the diary folder.</p>
+<p>This check covers the site, indexes, recovery files, 153 originals and 2,546 dated PDFs. It skips this page, the checksum list and unrelated files.</p>
+<input type="file" multiple webkitdirectory id="pick"><label for="pick">Choose diary folder</label>
+<p id="status" role="status">Ready to check.</p><progress value="0" max="1" id="bar" hidden></progress><pre id="problems"></pre>
+<noscript>JavaScript is disabled. See START-HERE.txt for other checks.</noscript>
+<p><a href="START-HERE.txt">Other ways to verify and restore files</a></p></main>
+<script>
+const expected=EXPECTED_HASHES;
+const input=document.getElementById('pick'),report=document.getElementById('status'),bar=document.getElementById('bar'),issues=document.getElementById('problems')
+if(!window.crypto?.subtle||!('webkitdirectory' in input)){
+ input.disabled=true;report.textContent='This browser cannot check folders locally. See START-HERE.txt for the optional Python check.'
+}
+input.onchange=async()=>{
+ if(!input.files.length)return
+ const selected=new Map(Array.from(input.files,f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]))
+ if(!selected.has('index.html')&&!selected.has('SHA256SUMS.txt')&&!selected.has('recovery/folders.json')){
+ report.textContent='Select the folder that directly contains CHECK.html.';return}
+ const failures=[];let count=0;bar.max=Object.keys(expected).length;bar.value=0;bar.hidden=false;input.disabled=true;issues.textContent=''
+ for(const [name,hash] of Object.entries(expected)){
+  const file=selected.get(name)
+  if(!file)failures.push('Missing   '+name)
+  else try{
+   const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
+   const actual=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+   if(hash!==actual)failures.push('Changed   '+name)
+  }catch{failures.push('Unreadable   '+name)}
+  bar.value=++count;if(count%25===0)report.textContent='Checking '+count+' of '+bar.max
+ }
+ report.textContent=failures.length?failures.length+' files need attention. Extract the ZIP into a fresh folder or see START-HERE.txt.':'Passed. All '+count.toLocaleString('en-US')+' expected files matched.'
+ issues.textContent=failures.join('\n');input.value='';input.disabled=false
+}
+</script></body></html>

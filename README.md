@@ -1,6 +1,6 @@
 # Clinton Daily Diary
 
-[Browse the archive](https://therealjameswilson.github.io/clinton-daily-diary/) · [Download the standalone ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.0/Clinton-Daily-Diary.zip) · [Source notes CSV](provenance.csv)
+[Browse the archive](https://therealjameswilson.github.io/clinton-daily-diary/) · [Download the smaller ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.0/Clinton-Daily-Diary.zip) · [Source notes CSV](provenance.csv)
 
 A research aid for compilers of *Foreign Relations of the United States*. Browse by month or search names, phrases, catalog identifiers and dates. Every diary entry has a permanent link, a copyable source note and a PDF with a final provenance sheet. For example, [January 20, 1993](https://therealjameswilson.github.io/clinton-daily-diary/#1993-01-20) has four scan pages followed by the source note.
 
@@ -24,7 +24,26 @@ The index uses the printed daily headers, appendices and individual withdrawal m
 
 The CSV includes SHA-256 checksums for source folders and daily PDFs. The note follows the Clinton Library source-note convention, keeping the FOIA number, catalog URL and scan locators separate. Possible copyright restrictions are identified in NARA’s records.
 
-## Offline use
+## Closed-system edition
+
+[Download the complete transfer ZIP](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.1/Clinton-Daily-Diary-Closed-System.zip) · [SHA-256](https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.1/Clinton-Daily-Diary-Closed-System.zip.sha256) · [Start here](reconstruction/START-HERE.txt) · [Optional ChatGPT 5.4 prompt](reconstruction/CHATGPT-5.4.txt)
+
+Transfer this single ZIP and extract it into a fresh folder. **index.html** includes its searchable data, code and artwork. **BROWSE.html** lists all dates and copyable notes with ordinary local PDF links and no JavaScript. The kit includes the 153 original folder scans in addition to all dated PDFs. **CHECK.html** can check the extracted files locally in supported browsers. Neither Python nor AI is needed to use the archive.
+
+To reconstruct the exact release, keep the ZIP, or retain **originals/**, **recovery/** and **SHA256SUMS.txt**. With Python 3.8+ and only its standard library, run the following from the extracted directory. The second command requires a new destination and checks the result against the original manifest.
+
+```sh
+python3 recovery/reconstruct.py verify
+python3 recovery/reconstruct.py rebuild ../Diary-Restored
+```
+
+The [format guide](reconstruction/FORMAT.txt) describes preservation of source image streams, dates, flags and PDF annotations. The full kit is a release asset. A source checkout contains the published site and packager. To make another kit from the released material, supply the unmodified 153 PDFs in a single directory and use a new output path outside the checkout.
+
+```sh
+python3 reconstruction/prepare.py ../originals ../Clinton-Daily-Diary-Closed-System
+```
+
+## Smaller offline edition
 
 Extract the ZIP and open **index.html** in a browser with JavaScript enabled. Copy the entire directory to transfer it. The site, search, CSV and dated PDFs work locally. External source links require a connection. If local PDF previews are disabled, open the corresponding file in the year directory under **pdf**.
 
