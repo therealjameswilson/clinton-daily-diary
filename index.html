@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clinton Daily Diary | Presidential Records</title>
+<meta name="description" content="Browse President Clinton’s daily schedules, telephone calls, meetings and travel. Copy FRUS source notes and download individual dates from the Clinton Library’s FOIA release 2013-0549-F.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+
+<script defer src="records.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="./index.html"><img src="mark.svg" alt="">Presidential Records</a>
+<nav><a href="#about" class="about" aria-label="About the collection"><span data-icon="info"></span>About<span class="wide"> the collection</span></a>
+<a href="#download" class="btn" id="download" aria-label="Download project"><span data-icon="download"></span><span>Download<span class="wide"> project</span></span></a></nav></div></header>
+<div id="browse">
+<section class="hero"><div class="wrap">
+<div class="over">1993 <i></i> 2000</div>
+<h1>Clinton Daily Diary</h1>
+<div class="facts"><span><b data-icon="book"></b>2,506 diary entries</span><span><b data-icon="folder"></b>153 folders</span><span><b data-icon="archive"></b>FOIA 2013-0549-F</span></div>
+</div></section>
+<main class="wrap listing" id="entries">
+<div class="tools">
+<h2>Diary entries</h2>
+<div class="fields">
+<label class="search"><b data-icon="search"></b><input type="search" id="query" aria-label="Search all dates, names or keywords" placeholder="Search dates, names, or keywords"></label>
+<label class="select"><b data-icon="calendar"></b><select id="year" aria-label="Year"><option value="">All years</option></select><b data-icon="down"></b></label>
+<label class="select"><select id="month" aria-label="Month"><option value="">All months</option></select><b data-icon="down"></b></label>
+</div></div>
+<div class="summary"><span id="status" role="status"></span><label><input type="checkbox" id="gaps"> Show gaps and markers</label></div>
+<div class="table"><div class="thead"><div>Diary date</div><div>FRUS provenance</div><div>Document</div></div>
+<div id="list"></div></div>
+<div class="pager" id="pager"></div>
+</main></div>
+<main class="wrap" id="detail" hidden></main>
+<footer><div class="wrap"><a href="#about">Collection &amp; source notes</a><a download href="provenance.csv"><span data-icon="download"></span>Provenance CSV</a></div></footer>
+<dialog id="aboutDialog"><button class="close" aria-label="Close" data-icon="x"></button>
+<h2>About the collection</h2>
+<p>Presidential diarist Ellen McCathran recorded Bill Clinton’s calls, meetings, travel and other activities. This independent research guide covers the 153 folders released by the William J. Clinton Presidential Library under FOIA 2013-0549-F, from January 20, 1993 through December 26, 2000.</p>
+<h3>Coverage</h3>
+<p>There are 2,506 dated entries. Select “Show gaps and markers” to see 34 handwritten slips, four FOIA markers, two date conflicts and 352 dates with no separate scan here. Related catalog links point to other releases. Search uses machine-read text, which can miss names or misread dates.</p>
+<h3>Using the source notes</h3>
+<p>Copy a FRUS-style source note for the selected date. The note follows the Clinton Library collection, series, original OA/ID and folder title. The reader lists the catalog identifier and original PDF pages separately. Check the scans for handling markings and redactions before publication.</p>
+<p>Each PDF preserves the relevant scans, including associated appendices and withdrawal markers, and ends with a project provenance sheet. Page counts in the list exclude that sheet. The header is an AI-generated illustration. This guide is independent of NARA and the Department of State.</p>
+<div class="links"><a target="_blank" rel="noopener" href="https://www.clintonlibrary.gov/research/archives/finding-aids/presidential-diarist-ellen-mccathran">Clinton Library finding aid</a><a target="_blank" rel="noopener" href="https://catalog.archives.gov/search?collectionIdentifier=WJC%2A&amp;page=1&amp;q=%222013-0549-F%22&amp;sort=naId%3Aasc">National Archives Catalog</a></div></dialog>
+<dialog id="downloadDialog"><button class="close" aria-label="Close" data-icon="x"></button><h2>Download project</h2>
+<p>Take the full collection offline, including the searchable site, 2,546 PDFs and a CSV of source notes. Extract the ZIP and open <strong>index.html</strong> in a browser. No installation is required.</p>
+<p id="fileInfo"></p><a class="btn" id="start" href="https://github.com/therealjameswilson/clinton-daily-diary/releases/download/v1.0/Clinton-Daily-Diary.zip" download><span data-icon="download"></span>Download ZIP</a>
+
+<p><a href="provenance.csv" download>Download provenance only (CSV)</a></p></dialog>
+<div role="status" id="toast"></div>
+</body></html>
